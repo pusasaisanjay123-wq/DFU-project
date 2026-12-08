@@ -18,23 +18,30 @@ app.include_router(messages_router.router)
 app.include_router(ws_router.router)
 app.include_router(admin_router.router)
 
-import urllib.request
+import os
+import gdown
+from .models import init_db
 
 @app.on_event("startup")
 def on_startup():
     init_db()
-    # Download models securely if missing
+    
+    # Create models directory if it doesn't exist
     os.makedirs("models", exist_ok=True)
+    
+    # Map model target paths to their Environment Variable URLs
     models = {
         "models/best_model.pth": os.getenv("MODEL_1_URL"),
         "models/best_model1.pth": os.getenv("MODEL_2_URL"),
         "models/best_tissue_model.pth": os.getenv("MODEL_3_URL"),
         "models/best_wagner_model.pth": os.getenv("MODEL_4_URL"),
     }
-    for path, url in models.items():
-        if url and not os.path.exists(path):
-            print(f"Downloading {path}...")
-            urllib.request.urlretrieve(url, path)
+    
+    for dest_path, url in models.items():
+        if url and not os.path.exists(dest_path):
+            print(f"Downloading {dest_path} via gdown...")
+            # gdown automatically handles Google Drive links >100MB
+            gdown.download(url, dest_path, quiet=False, fuzzy=True)
 
 @app.get("/health")
 def health():
