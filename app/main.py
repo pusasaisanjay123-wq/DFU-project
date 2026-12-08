@@ -18,11 +18,23 @@ app.include_router(messages_router.router)
 app.include_router(ws_router.router)
 app.include_router(admin_router.router)
 
+import urllib.request
 
 @app.on_event("startup")
 def on_startup():
     init_db()
-
+    # Download models securely if missing
+    os.makedirs("models", exist_ok=True)
+    models = {
+        "models/best_model.pth": os.getenv("MODEL_1_URL"),
+        "models/best_model1.pth": os.getenv("MODEL_2_URL"),
+        "models/best_tissue_model.pth": os.getenv("MODEL_3_URL"),
+        "models/best_wagner_model.pth": os.getenv("MODEL_4_URL"),
+    }
+    for path, url in models.items():
+        if url and not os.path.exists(path):
+            print(f"Downloading {path}...")
+            urllib.request.urlretrieve(url, path)
 
 @app.get("/health")
 def health():
